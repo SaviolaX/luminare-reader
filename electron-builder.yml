@@ -1,0 +1,23 @@
+appId: com.saviolax.luminare-reader
+productName: Luminare Reader
+directories:
+  output: release
+files:
+  - out/**/*
+  - package.json
+asar: true
+win:
+  target:
+    - nsis
+    - portable
+  signAndEditExecutable: false
+nsis:
+  artifactName: Luminare-Reader-${version}-Setup-${arch}.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  createDesktopShortcut: true
+  shortcutName: Luminare Reader
+portable:
+  artifactName: Luminare-Reader-${version}-Portable-${arch}.${ext}

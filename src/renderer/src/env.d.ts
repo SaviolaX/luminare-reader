@@ -1,0 +1,16 @@
+interface Window {
+  library: {
+    createBackup(): Promise<string | null>
+    restoreBackup(): Promise<boolean>
+    fonts(): Promise<string[]>
+    exportNotes(markdown: string): Promise<string | null>
+    list(): Promise<string[]>
+    add(): Promise<string[]>
+    read(path: string): Promise<Uint8Array>
+    getCover(path: string): Promise<string | null>
+    chooseCover(path: string): Promise<string | null>
+    readingMenu(text: string): Promise<'copy' | 'highlight' | 'note' | null>
+    bookMenu(path: string, hasCover: boolean, reading: 'unread' | 'reading' | 'finished', favorite: boolean): Promise<'open' | 'details' | 'cover' | 'removed' | 'unread' | 'reading' | 'finished' | 'favorite' | null>
+    openWindow(kind: 'note' | 'link' | 'highlights', path: string, target: string, title: string): Promise<void>
+  }
+}

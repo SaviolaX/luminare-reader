@@ -1,0 +1,17 @@
+import { contextBridge, ipcRenderer } from 'electron'
+
+contextBridge.exposeInMainWorld('library', {
+  createBackup: (): Promise<string | null> => ipcRenderer.invoke('backup:create'),
+  restoreBackup: (): Promise<boolean> => ipcRenderer.invoke('backup:restore'),
+  fonts: (): Promise<string[]> => ipcRenderer.invoke('fonts:list'),
+  exportNotes: (markdown: string): Promise<string | null> => ipcRenderer.invoke('notes:export', markdown),
+  list: (): Promise<string[]> => ipcRenderer.invoke('books:list'),
+  add: (): Promise<string[]> => ipcRenderer.invoke('books:add'),
+  read: (path: string): Promise<Uint8Array> => ipcRenderer.invoke('books:read', path),
+  getCover: (path: string): Promise<string | null> => ipcRenderer.invoke('covers:get', path),
+  chooseCover: (path: string): Promise<string | null> => ipcRenderer.invoke('covers:choose', path),
+  readingMenu: (text: string) => ipcRenderer.invoke('reading:menu', text),
+  bookMenu: (path: string, hasCover: boolean, reading: string, favorite: boolean) => ipcRenderer.invoke('books:menu', path, hasCover, reading, favorite),
+  openWindow: (kind: 'note' | 'link' | 'highlights', path: string, target: string, title: string): Promise<void> =>
+    ipcRenderer.invoke('windows:open', kind, path, target, title)
+})

@@ -1,0 +1,40 @@
+{
+  "name": "app_3",
+  "version": "1.0.0",
+  "description": "Локальна читалка електронних книг для Windows",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "dist:win": "npm run build && electron-builder --win --x64 --publish never",
+    "test:package": "node scripts/test-package.cjs",
+    "typecheck": "tsc --noEmit",
+    "test:books": "node scripts/test-books.cjs",
+    "test:windows": "node scripts/test-windows.cjs",
+    "test:accessibility": "node scripts/test-accessibility.cjs",
+    "test:backup": "node scripts/test-backup.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "overrides": {
+    "@xmldom/xmldom": "0.8.15"
+  },
+  "dependencies": {
+    "epubjs": "^0.3.93",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "playwright-core": "^1.65.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}
