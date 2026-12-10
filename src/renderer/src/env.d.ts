@@ -3,6 +3,8 @@ interface Window {
     appVersion(): Promise<string>
     openDataFolder(): Promise<void>
     checkUpdates(): Promise<string>
+    updateState(): Promise<import('../../shared/update-state').UpdateState>
+    onUpdateState(callback: (state: import('../../shared/update-state').UpdateState) => void): () => void
     createBackup(): Promise<string | null>
     restoreBackup(): Promise<boolean>
     fonts(): Promise<string[]>

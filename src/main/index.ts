@@ -30,6 +30,7 @@ app.setPath('userData', process.env.READER_TEST_USER_DATA || join(app.getPath('a
 let books: string[] = []
 let mainWindow: BrowserWindow | undefined
 let backupBusy = () => false
+let updateBusy = () => false
 
 async function loadBooks(): Promise<void> {
   try {
@@ -259,9 +260,10 @@ app.whenReady().then(async () => {
     await rename(`${target}.tmp`, target)
     return data
   })
-  backupBusy = registerBackup(app.getPath('userData'), () => mainWindow, () => books, updateBooks)
+  const backupOperationBusy = registerBackup(app.getPath('userData'), () => mainWindow, () => books, updateBooks, () => updateBusy())
+  backupBusy = () => backupOperationBusy() || updateBusy()
   createWindow()
-  registerUpdates(() => mainWindow, backupBusy, () => pendingSave)
+  updateBusy = registerUpdates(() => mainWindow, backupOperationBusy, () => pendingSave)
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })

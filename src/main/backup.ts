@@ -46,11 +46,13 @@ async function readLimited(path: string): Promise<string> {
 }
 
 export function registerBackup(userData: string, mainWindow: () => BrowserWindow | undefined,
-  getBooks: () => string[], updateBooks: (change: (current: string[]) => string[]) => Promise<void>) {
+  getBooks: () => string[], updateBooks: (change: (current: string[]) => string[]) => Promise<void>,
+  updateBusy: () => boolean = () => false) {
   let busy = false
   function owner(event: IpcMainInvokeEvent): BrowserWindow {
     const window = mainWindow()
     if (!window || event.sender !== window.webContents || event.senderFrame !== event.sender.mainFrame) throw new Error('Invalid backup request')
+    if (updateBusy()) throw new Error('An application update is running')
     if (BrowserWindow.getAllWindows().length !== 1) throw new Error('Close notes, highlights and link windows first')
     return window
   }

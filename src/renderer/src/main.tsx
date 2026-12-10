@@ -5,7 +5,7 @@ import { HighlightsWindow, highlightKey, readHighlights } from './highlights'
 import { BookSearch } from './book-search'
 import { Icon, SettingsPanel } from './panel'
 import { BackupControls } from './backup-controls'
-import { UpdateControls } from './update-controls'
+import { UpdateControls, UpdateProgress } from './update-controls'
 import { AboutControls } from './about-controls'
 import { BookDetails, loadMetadataOverride } from './book-details'
 import { NotesCollection } from './notes-collection'
@@ -1179,10 +1179,10 @@ function LinkWindow({ path, target }: { path: string, target: string }): React.J
 
 function LibraryApp() {
   const [version, setVersion] = useState(0)
-  return <App key={version} onRestored={() => {
+  return <><App key={version} onRestored={() => {
     styleShell(loadSettings())
     setVersion(value => value + 1)
-  }} />
+  }} /><UpdateProgress /></>
 }
 
 const params = new URLSearchParams(window.location.search)

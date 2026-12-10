@@ -1,9 +1,16 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { UpdateState } from '../shared/update-state'
 
 contextBridge.exposeInMainWorld('library', {
   appVersion: (): Promise<string> => ipcRenderer.invoke('app:version'),
   openDataFolder: (): Promise<void> => ipcRenderer.invoke('app:open-data-folder'),
   checkUpdates: (): Promise<string> => ipcRenderer.invoke('updates:check'),
+  updateState: (): Promise<UpdateState> => ipcRenderer.invoke('updates:state'),
+  onUpdateState: (callback: (state: UpdateState) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, state: UpdateState) => callback(state)
+    ipcRenderer.on('updates:state', listener)
+    return () => ipcRenderer.removeListener('updates:state', listener)
+  },
   createBackup: (): Promise<string | null> => ipcRenderer.invoke('backup:create'),
   restoreBackup: (): Promise<boolean> => ipcRenderer.invoke('backup:restore'),
   fonts: (): Promise<string[]> => ipcRenderer.invoke('fonts:list'),

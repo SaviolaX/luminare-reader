@@ -41,6 +41,29 @@ async function main() {
     await about.getByRole('button', { name: 'Open data folder' }).waitFor()
     await page.waitForFunction(() => !document.querySelector('[aria-label="About Luminare Reader"] button').disabled)
     assert.equal(await about.getByRole('alert').count(), 0)
+    await page.getByRole('button', { name: 'Close settings', exact: true }).click()
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0].webContents.send('updates:state', {
+        phase: 'downloading', message: 'Downloading update…',
+        percent: 50, transferred: 5 * 1024 * 1024, total: 10 * 1024 * 1024
+      })
+    })
+    const progress = page.getByRole('region', { name: 'Update progress' })
+    await progress.getByText('50% · 5.0 / 10.0 MB', { exact: true }).waitFor()
+    assert.equal(await progress.getByRole('progressbar').getAttribute('value'), '50')
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0].webContents.send('updates:state', {
+        phase: 'installing', message: 'Installing update… The app will close and reopen automatically.'
+      })
+    })
+    await progress.getByRole('progressbar', { name: 'Installing update' }).waitFor()
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0].webContents.send('updates:state', { phase: 'error', message: 'Test update error' })
+    })
+    await progress.getByRole('alert').waitFor()
+    await progress.getByRole('button', { name: 'Retry update' }).waitFor()
+    await progress.getByRole('button', { name: 'Dismiss' }).click()
+    await progress.waitFor({ state: 'hidden' })
     assert.equal(await app.evaluate(({ app }) => app.isPackaged), true)
     assert.deepEqual(errors, [])
     console.log('Packaged Windows app: startup, library IPC, settings and renderer isolation passed.')
