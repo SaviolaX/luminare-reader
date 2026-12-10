@@ -20,6 +20,8 @@ async function main() {
     assert.equal(await page.evaluate(() => typeof window.require), 'undefined')
     await page.locator('.library-settings summary').click()
     await page.getByRole('button', { name: 'Create backup…' }).waitFor()
+    await page.getByRole('button', { name: 'Check for updates' }).click()
+    await page.getByRole('status').filter({ hasText: 'Updates are disabled in development and test builds.' }).waitFor()
     assert.equal(await app.evaluate(({ app }) => app.isPackaged), true)
     assert.deepEqual(errors, [])
     console.log('Packaged Windows app: startup, library IPC, settings and renderer isolation passed.')

@@ -1,5 +1,6 @@
 interface Window {
   library: {
+    checkUpdates(): Promise<string>
     createBackup(): Promise<string | null>
     restoreBackup(): Promise<boolean>
     fonts(): Promise<string[]>

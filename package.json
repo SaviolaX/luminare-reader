@@ -1,6 +1,6 @@
 {
   "name": "app_3",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Локальна читалка електронних книг для Windows",
   "main": "./out/main/index.js",
   "scripts": {
@@ -8,6 +8,7 @@
     "build": "electron-vite build",
     "dist:win": "npm run build && electron-builder --win --x64 --publish never",
     "test:package": "node scripts/test-package.cjs",
+    "test:updates": "node scripts/test-updates.cjs",
     "typecheck": "tsc --noEmit",
     "test:books": "node scripts/test-books.cjs",
     "test:windows": "node scripts/test-windows.cjs",
@@ -22,6 +23,7 @@
     "@xmldom/xmldom": "0.8.15"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "epubjs": "^0.3.93",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

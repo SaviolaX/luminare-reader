@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
 contextBridge.exposeInMainWorld('library', {
+  checkUpdates: (): Promise<string> => ipcRenderer.invoke('updates:check'),
   createBackup: (): Promise<string | null> => ipcRenderer.invoke('backup:create'),
   restoreBackup: (): Promise<boolean> => ipcRenderer.invoke('backup:restore'),
   fonts: (): Promise<string[]> => ipcRenderer.invoke('fonts:list'),

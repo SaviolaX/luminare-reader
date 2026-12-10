@@ -6,6 +6,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { restoreWindowState, trackWindowState } from './window-state'
 import { registerBackup } from './backup'
+import { registerUpdates } from './updates'
 
 let systemFonts: Promise<string[]> | undefined
 function listSystemFonts(): Promise<string[]> {
@@ -247,6 +248,7 @@ app.whenReady().then(async () => {
   })
   backupBusy = registerBackup(app.getPath('userData'), () => mainWindow, () => books, updateBooks)
   createWindow()
+  registerUpdates(() => mainWindow, backupBusy, () => pendingSave)
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
