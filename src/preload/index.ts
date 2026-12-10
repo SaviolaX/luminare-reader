@@ -18,6 +18,9 @@ contextBridge.exposeInMainWorld('library', {
   list: (): Promise<string[]> => ipcRenderer.invoke('books:list'),
   add: (): Promise<string[]> => ipcRenderer.invoke('books:add'),
   read: (path: string): Promise<Uint8Array> => ipcRenderer.invoke('books:read', path),
+  markdownImage: (path: string, reference: string): Promise<{ bytes: Uint8Array, type: string }> =>
+    ipcRenderer.invoke('markdown:image', path, reference),
+  openExternalLink: (target: string): Promise<void> => ipcRenderer.invoke('books:external-link', target),
   getCover: (path: string): Promise<string | null> => ipcRenderer.invoke('covers:get', path),
   chooseCover: (path: string): Promise<string | null> => ipcRenderer.invoke('covers:choose', path),
   readingMenu: (text: string) => ipcRenderer.invoke('reading:menu', text),

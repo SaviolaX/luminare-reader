@@ -71,7 +71,7 @@ export function BookSearch({ path, onClose, onNavigate, trigger }: {
     setStatus('Searching…')
     let book: ReturnType<typeof ePub> | undefined
     try {
-      const data = await readBookSource(path)
+      const data = await readBookSource(path, false)
       if (!current()) return
       book = ePub(data.buffer as ArrayBuffer)
       await book.ready

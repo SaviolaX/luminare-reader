@@ -64,7 +64,7 @@ export function NotesCollection({ books, metadata, active, onOpenHighlight }: {
         if (cancelled) break
         let book: ReturnType<typeof ePub> | undefined
         try {
-          const data = await readBookSource(path)
+          const data = await readBookSource(path, false)
           if (cancelled) break
           book = ePub(data.buffer as ArrayBuffer)
           await book.ready

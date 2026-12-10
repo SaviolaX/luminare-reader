@@ -73,8 +73,12 @@ function palette(value: ReadingSettings) {
 
 function stylePage(contents: EpubContents, settings: ReadingSettings): void {
   const { paper, ink } = palette(settings)
+  const rgb = [1, 3, 5].map(start => parseInt(paper.slice(start, start + 2), 16))
+  const dark = rgb[0] * .299 + rgb[1] * .587 + rgb[2] * .114 < 128
   // EPUBs frequently paint individual chapter wrappers as well as the body.
   contents.addStylesheetCss(`html, body { background: ${paper} !important; color: ${ink} !important; }
+    :root { --syntax-keyword: ${dark ? '#e3a0ed' : '#9c36b5'}; --syntax-string: ${dark ? '#9ed79a' : '#287b39'};
+      --syntax-number: ${dark ? '#f0bb80' : '#b45309'}; --syntax-title: ${dark ? '#96bfff' : '#2464c4'}; }
     body :where(div, section, article, main, p, span, a, blockquote, header, footer, table, td, th, li, pre, h1,h2,h3,h4,h5,h6) {
       background-color: transparent !important; color: ${ink} !important;
     }
@@ -127,6 +131,10 @@ function interceptBookLinks(view: Rendition, path: string, reportError: (message
       if (!href) return
       event.preventDefault()
       event.stopImmediatePropagation()
+      if (bookFormat(path) === 'Markdown' && /^(https?:|mailto:)/i.test(href)) {
+        void window.library.openExternalLink(href).catch(() => reportError('Could not open this link in your browser.'))
+        return
+      }
       if (/^[a-z][a-z\d+.-]*:/i.test(href) || href.startsWith('//')) {
         reportError('External links are not supported yet.')
         return
@@ -449,7 +457,7 @@ function BookCard({ path, hidden, onMetadata, onOpen, onRemoved, status, onStatu
       try {
         const custom = await window.library.getCover(path).catch(() => null)
         if (custom && !cancelled && !manualCover.current) setCover(custom)
-        const data = await readBookSource(path)
+        const data = await readBookSource(path, false)
         if (cancelled) return
         book = ePub(data.buffer as ArrayBuffer)
         await book.ready

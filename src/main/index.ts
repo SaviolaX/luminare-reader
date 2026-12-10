@@ -7,7 +7,8 @@ import { promisify } from 'node:util'
 import { restoreWindowState, trackWindowState } from './window-state'
 import { registerBackup } from './backup'
 import { registerUpdates } from './updates'
-import { supportedBook } from '../shared/book-format'
+import { bookFormat, supportedBook } from '../shared/book-format'
+import { readMarkdownImage } from './markdown-assets'
 
 let systemFonts: Promise<string[]> | undefined
 function listSystemFonts(): Promise<string[]> {
@@ -200,6 +201,20 @@ app.whenReady().then(async () => {
   ipcMain.handle('books:read', async (_event, path: unknown) => {
     validateBook(path)
     return new Uint8Array(await readFile(path))
+  })
+  ipcMain.handle('markdown:image', async (event, path: unknown, reference: unknown) => {
+    validateBook(path)
+    if (event.senderFrame !== event.sender.mainFrame || bookFormat(path) !== 'Markdown' ||
+      typeof reference !== 'string' || reference.length > 14 * 1024 * 1024) throw new Error('Invalid image request')
+    return readMarkdownImage(path, reference)
+  })
+  ipcMain.handle('books:external-link', async (event, target: unknown) => {
+    if (event.senderFrame !== event.sender.mainFrame || typeof target !== 'string' || target.length > 8192) {
+      throw new Error('Invalid link request')
+    }
+    const url = new URL(target)
+    if (!['https:', 'http:', 'mailto:'].includes(url.protocol) || url.username || url.password) throw new Error('Unsupported link')
+    await shell.openExternal(url.href)
   })
   ipcMain.handle('windows:open', (_event, kind: unknown, path: unknown, target: unknown, title: unknown) => {
     if (backupBusy()) throw new Error('A backup operation is running')

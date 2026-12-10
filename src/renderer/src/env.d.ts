@@ -12,6 +12,8 @@ interface Window {
     list(): Promise<string[]>
     add(): Promise<string[]>
     read(path: string): Promise<Uint8Array>
+    markdownImage(path: string, reference: string): Promise<{ bytes: Uint8Array, type: string }>
+    openExternalLink(target: string): Promise<void>
     getCover(path: string): Promise<string | null>
     chooseCover(path: string): Promise<string | null>
     readingMenu(text: string): Promise<'copy' | 'highlight' | 'note' | null>
