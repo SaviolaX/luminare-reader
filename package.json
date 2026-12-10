@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test:books": "node scripts/test-books.cjs",
     "test:markdown": "node scripts/test-markdown.cjs",
+    "test:fb2": "node scripts/test-fb2.cjs",
     "test:windows": "node scripts/test-windows.cjs",
     "test:accessibility": "node scripts/test-accessibility.cjs",
     "test:backup": "node scripts/test-backup.cjs"

@@ -10,6 +10,7 @@ import { parseDocument } from 'yaml'
 import DOMPurify from 'dompurify'
 import JSZip from 'jszip'
 import { bookFilename, bookFormat } from '../../shared/book-format'
+import { fb2Source } from './fb2-source'
 
 const xml = (value: string) => value.replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]!)
@@ -23,6 +24,7 @@ const markdownSchema = {
 export async function readBookSource(path: string, loadImages = true): Promise<Uint8Array> {
   const bytes = await window.library.read(path)
   if (bookFormat(path) === 'EPUB') return bytes
+  if (bookFormat(path) === 'FB2') return fb2Source(bytes, path)
   const source = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   if (!source.trim() || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(source)) {
     throw new Error('Expected a non-empty UTF-8 Markdown document')

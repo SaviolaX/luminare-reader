@@ -131,7 +131,7 @@ function interceptBookLinks(view: Rendition, path: string, reportError: (message
       if (!href) return
       event.preventDefault()
       event.stopImmediatePropagation()
-      if (bookFormat(path) === 'Markdown' && /^(https?:|mailto:)/i.test(href)) {
+      if (bookFormat(path) !== 'EPUB' && /^(https?:|mailto:)/i.test(href)) {
         void window.library.openExternalLink(href).catch(() => reportError('Could not open this link in your browser.'))
         return
       }
@@ -346,7 +346,7 @@ function App({ onRestored }: { onRestored: () => void }): React.JSX.Element {
         {!selected && <LibrarySettings onRestored={onRestored} />}
       </aside>
       <div className="library-main">
-        <header className="library-header"><span>Your personal library</span><span>EPUB &amp; MARKDOWN READER</span></header>
+        <header className="library-header"><span>Your personal library</span><span>EPUB · MARKDOWN · FB2</span></header>
         <section className="content" ref={libraryContent} hidden={section !== 'books'}>
           <div className="section-heading">
             <div><p className="eyebrow">YOUR READING SPACE</p><h1>Your Library</h1>
@@ -402,7 +402,7 @@ function App({ onRestored }: { onRestored: () => void }): React.JSX.Element {
           <div className="empty">
             <div className="book-icon" aria-hidden="true">▤</div>
             <h2>Your library starts here</h2>
-            <p>Import an EPUB or Markdown book to start reading.</p>
+            <p>Import an EPUB, Markdown or FB2 book to start reading.</p>
             <button className="primary" onClick={() => void addBooks()}>＋ Import Books</button>
           </div>
         ) : (
@@ -421,7 +421,7 @@ function App({ onRestored }: { onRestored: () => void }): React.JSX.Element {
         )}
         </section>
         {section === 'notes' && <NotesCollection books={books} metadata={metadata} active={!selected} onOpenHighlight={openBook} />}
-        <footer className="library-status"><span><span className="offline-dot" /> Local library</span><span>EPUB · Markdown</span></footer>
+        <footer className="library-status"><span><span className="offline-dot" /> Local library</span><span>EPUB · Markdown · FB2</span></footer>
       </div>
     </main>
     </>
@@ -814,7 +814,7 @@ function Reader({ path, onBack, initialHighlight, backLabel = 'Library' }: {
         } catch { /* Книга залишається доступною без підрахунку прогресу. */ }
       } catch {
         if (!cancelled) {
-          setError('Could not open this book. Check that the file exists and is a valid EPUB or non-empty UTF-8 Markdown document.')
+          setError('Could not open this book. Check that the file exists and is a valid EPUB, UTF-8 Markdown, FB2 or FB2 ZIP containing one book.')
           setLoading(false)
         }
       } finally {

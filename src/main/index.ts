@@ -158,8 +158,9 @@ app.whenReady().then(async () => {
     const result = await dialog.showOpenDialog({
       title: 'Import books',
       properties: ['openFile', 'multiSelections'],
-      filters: [{ name: 'Books', extensions: ['epub', 'md', 'markdown'] },
-        { name: 'EPUB', extensions: ['epub'] }, { name: 'Markdown', extensions: ['md', 'markdown'] }]
+      filters: [{ name: 'Books', extensions: ['epub', 'md', 'markdown', 'fb2', 'zip'] },
+        { name: 'EPUB', extensions: ['epub'] }, { name: 'Markdown', extensions: ['md', 'markdown'] },
+        { name: 'FictionBook (.fb2, .fb2.zip)', extensions: ['fb2', 'zip'] }]
     })
     if (!result.canceled) {
       if (!result.filePaths.every(supportedBook)) throw new Error('Unsupported book format')
@@ -200,6 +201,9 @@ app.whenReady().then(async () => {
   })
   ipcMain.handle('books:read', async (_event, path: unknown) => {
     validateBook(path)
+    if (bookFormat(path) === 'FB2' && (await stat(path)).size > 64 * 1024 * 1024) {
+      throw new Error('FB2 file exceeds 64 MB')
+    }
     return new Uint8Array(await readFile(path))
   })
   ipcMain.handle('markdown:image', async (event, path: unknown, reference: unknown) => {
