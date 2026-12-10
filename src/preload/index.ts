@@ -1,6 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
 contextBridge.exposeInMainWorld('library', {
+  appVersion: (): Promise<string> => ipcRenderer.invoke('app:version'),
+  openDataFolder: (): Promise<void> => ipcRenderer.invoke('app:open-data-folder'),
   checkUpdates: (): Promise<string> => ipcRenderer.invoke('updates:check'),
   createBackup: (): Promise<string | null> => ipcRenderer.invoke('backup:create'),
   restoreBackup: (): Promise<boolean> => ipcRenderer.invoke('backup:restore'),

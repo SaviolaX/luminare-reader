@@ -1,5 +1,7 @@
 interface Window {
   library: {
+    appVersion(): Promise<string>
+    openDataFolder(): Promise<void>
     checkUpdates(): Promise<string>
     createBackup(): Promise<string | null>
     restoreBackup(): Promise<boolean>

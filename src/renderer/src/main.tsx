@@ -6,6 +6,7 @@ import { BookSearch } from './book-search'
 import { Icon, SettingsPanel } from './panel'
 import { BackupControls } from './backup-controls'
 import { UpdateControls } from './update-controls'
+import { AboutControls } from './about-controls'
 import { BookDetails, loadMetadataOverride } from './book-details'
 import { NotesCollection } from './notes-collection'
 import { loadBookStatus, saveBookStatus, readingStatuses, type BookStatus } from './library-status'
@@ -216,7 +217,7 @@ function LibrarySettings({ onRestored }: { onRestored: () => void }) {
       styleShell(next)
       try { localStorage.setItem('reading-settings', JSON.stringify(next)); setError('') }
       catch { setError('Could not save settings.') }
-    }} />{error && <p role="alert">{error}</p>}<BackupControls onRestored={onRestored} /><UpdateControls /></div>
+    }} />{error && <p role="alert">{error}</p>}<BackupControls onRestored={onRestored} /><UpdateControls /><AboutControls /></div>
   </SettingsPanel>
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "app_3",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Локальна читалка електронних книг для Windows",
   "main": "./out/main/index.js",
   "scripts": {

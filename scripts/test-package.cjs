@@ -22,6 +22,25 @@ async function main() {
     await page.getByRole('button', { name: 'Create backup…' }).waitFor()
     await page.getByRole('button', { name: 'Check for updates' }).click()
     await page.getByRole('status').filter({ hasText: 'Updates are disabled in development and test builds.' }).waitFor()
+    const about = page.getByRole('region', { name: 'About Luminare Reader' })
+    const version = require('../package.json').version
+    await about.getByText(`Luminare Reader · Version ${version}`, { exact: true }).waitFor()
+    assert.equal(await page.evaluate(() => window.library.appVersion()), version)
+    // Exercise IPC without opening Explorer on the developer's machine or CI.
+    await app.evaluate(({ shell }) => {
+      globalThis.testOpenedDataPath = null
+      shell.openPath = async path => { globalThis.testOpenedDataPath = path; return 'Test failure' }
+    })
+    await about.getByRole('button', { name: 'Open data folder' }).click()
+    await about.getByRole('alert').waitFor()
+    assert.equal(await app.evaluate(() => globalThis.testOpenedDataPath), temp)
+    await app.evaluate(({ shell }) => {
+      shell.openPath = async path => { globalThis.testOpenedDataPath = path; return '' }
+    })
+    await about.getByRole('button', { name: 'Open data folder' }).click()
+    await about.getByRole('button', { name: 'Open data folder' }).waitFor()
+    await page.waitForFunction(() => !document.querySelector('[aria-label="About Luminare Reader"] button').disabled)
+    assert.equal(await about.getByRole('alert').count(), 0)
     assert.equal(await app.evaluate(({ app }) => app.isPackaged), true)
     assert.deepEqual(errors, [])
     console.log('Packaged Windows app: startup, library IPC, settings and renderer isolation passed.')

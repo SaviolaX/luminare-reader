@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, shell } from 'electron'
 import { join, extname } from 'node:path'
 import { readFile, writeFile, rename, mkdir, stat, unlink } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
@@ -110,6 +110,19 @@ app.whenReady().then(async () => {
     return
   }
   ipcMain.handle('books:list', () => books)
+  ipcMain.handle('app:version', event => {
+    if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== event.sender.mainFrame) {
+      throw new Error('Invalid application information request')
+    }
+    return app.getVersion()
+  })
+  ipcMain.handle('app:open-data-folder', async event => {
+    if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== event.sender.mainFrame) {
+      throw new Error('Invalid data folder request')
+    }
+    const error = await shell.openPath(app.getPath('userData'))
+    if (error) throw new Error('Could not open the data folder')
+  })
   ipcMain.handle('notes:export', async (event, markdown: unknown) => {
     const owner = BrowserWindow.fromWebContents(event.sender)
     if (!owner || event.senderFrame !== event.sender.mainFrame ||
