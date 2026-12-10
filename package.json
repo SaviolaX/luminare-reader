@@ -11,6 +11,7 @@
     "test:updates": "node scripts/test-updates.cjs",
     "typecheck": "tsc --noEmit",
     "test:books": "node scripts/test-books.cjs",
+    "test:markdown": "node scripts/test-markdown.cjs",
     "test:windows": "node scripts/test-windows.cjs",
     "test:accessibility": "node scripts/test-accessibility.cjs",
     "test:backup": "node scripts/test-backup.cjs"
@@ -25,6 +26,7 @@
   "dependencies": {
     "electron-updater": "^6.8.11",
     "epubjs": "^0.3.93",
+    "jszip": "^3.10.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0"

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from './panel'
 import { readingStatuses, type BookStatus } from './library-status'
+import { bookFormat } from '../../shared/book-format'
 
 export type BookMetadata = { title: string, author: string }
 
@@ -52,14 +53,14 @@ export function BookDetails({ path, metadata, original, cover, status, progress,
       <div className="book-details-summary">
         {cover && <img src={cover} alt="" />}
         <dl>
-          <dt>Format</dt><dd>EPUB</dd>
+          <dt>Format</dt><dd>{bookFormat(path)}</dd>
           <dt>Status</dt><dd>{readingStatuses[status.reading]}{status.favorite ? ' · ★ Favorite' : ''}</dd>
           <dt>Progress</dt><dd>{progress}% read</dd>
         </dl>
       </div>
       <label>Title<input autoFocus required maxLength={1000} value={title} onChange={event => setTitle(event.target.value)} /></label>
       <label>Author<input maxLength={1000} value={author} onChange={event => setAuthor(event.target.value)} /></label>
-      <p className="muted">Changes apply only to your library. The original EPUB stays unchanged.</p>
+      <p className="muted">Changes apply only to your library. The original book file stays unchanged.</p>
       <details className="book-original-details"><summary>Original metadata and file</summary>
         <dl><dt>Original title</dt><dd>{original.title}</dd><dt>Original author</dt><dd>{original.author || 'Unknown'}</dd>
           <dt>File</dt><dd>{path}</dd></dl>

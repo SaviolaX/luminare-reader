@@ -7,6 +7,7 @@ import { promisify } from 'node:util'
 import { restoreWindowState, trackWindowState } from './window-state'
 import { registerBackup } from './backup'
 import { registerUpdates } from './updates'
+import { supportedBook } from '../shared/book-format'
 
 let systemFonts: Promise<string[]> | undefined
 function listSystemFonts(): Promise<string[]> {
@@ -154,11 +155,15 @@ app.whenReady().then(async () => {
   ipcMain.handle('books:add', async () => {
     if (backupBusy()) throw new Error('A backup operation is running')
     const result = await dialog.showOpenDialog({
-      title: 'Import EPUB books',
+      title: 'Import books',
       properties: ['openFile', 'multiSelections'],
-      filters: [{ name: 'EPUB', extensions: ['epub'] }]
+      filters: [{ name: 'Books', extensions: ['epub', 'md', 'markdown'] },
+        { name: 'EPUB', extensions: ['epub'] }, { name: 'Markdown', extensions: ['md', 'markdown'] }]
     })
-    if (!result.canceled) await updateBooks(current => [...new Set([...current, ...result.filePaths])])
+    if (!result.canceled) {
+      if (!result.filePaths.every(supportedBook)) throw new Error('Unsupported book format')
+      await updateBooks(current => [...new Set([...current, ...result.filePaths])])
+    }
     return books
   })
   ipcMain.handle('books:menu', async (event, path: unknown, hasCover: unknown, reading: unknown, favorite: unknown) => {
@@ -185,7 +190,7 @@ app.whenReady().then(async () => {
     })
     if (action !== 'remove') return action
     const result = await dialog.showMessageBox(owner, {
-      type: 'question', message: 'Remove this book from your library?', detail: `${path}\n\nThe EPUB, notes and reading progress will be kept.`,
+      type: 'question', message: 'Remove this book from your library?', detail: `${path}\n\nThe book file, notes and reading progress will be kept.`,
       buttons: ['Cancel', 'Remove'], defaultId: 0, cancelId: 0
     })
     if (result.response !== 1) return null

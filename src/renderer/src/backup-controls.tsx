@@ -22,7 +22,7 @@ export function BackupControls({ onRestored }: { onRestored: () => void }) {
   }
   return <section className="backup-controls" aria-label="Backup and restore" aria-busy={busy}>
     <h3>Backup &amp; restore</h3>
-    <p className="muted">Save library paths, notes, highlights, covers and reading settings. EPUB files are not included. Close other reader windows first.</p>
+    <p className="muted">Save library paths, notes, highlights, covers and reading settings. Book files are not included. Close other reader windows first.</p>
     <button className="back" disabled={busy} onClick={() => void run(false)}>Create backup…</button>
     <button className="back" disabled={busy} onClick={() => void run(true)}>Restore backup…</button>
     <p className="muted">Restore adds missing records and keeps your current data. Book files must remain at their original paths.</p>

@@ -12,9 +12,11 @@ import { NotesCollection } from './notes-collection'
 import { loadBookStatus, saveBookStatus, readingStatuses, type BookStatus } from './library-status'
 import ePub, { type Book, type NavItem, type Rendition, type Location, type Contents as EpubContents } from 'epubjs'
 import './style.css'
+import { readBookSource } from './book-source'
+import { bookFilename, bookFormat } from '../../shared/book-format'
 
 function filename(path: string): string {
-  return path.split(/[\\/]/).pop()?.replace(/\.epub$/i, '') ?? path
+  return bookFilename(path)
 }
 
 const presets = {
@@ -336,7 +338,7 @@ function App({ onRestored }: { onRestored: () => void }): React.JSX.Element {
         {!selected && <LibrarySettings onRestored={onRestored} />}
       </aside>
       <div className="library-main">
-        <header className="library-header"><span>Your personal library</span><span>EPUB READER</span></header>
+        <header className="library-header"><span>Your personal library</span><span>EPUB &amp; MARKDOWN READER</span></header>
         <section className="content" ref={libraryContent} hidden={section !== 'books'}>
           <div className="section-heading">
             <div><p className="eyebrow">YOUR READING SPACE</p><h1>Your Library</h1>
@@ -392,7 +394,7 @@ function App({ onRestored }: { onRestored: () => void }): React.JSX.Element {
           <div className="empty">
             <div className="book-icon" aria-hidden="true">▤</div>
             <h2>Your library starts here</h2>
-            <p>Import an EPUB book to start reading.</p>
+            <p>Import an EPUB or Markdown book to start reading.</p>
             <button className="primary" onClick={() => void addBooks()}>＋ Import Books</button>
           </div>
         ) : (
@@ -411,7 +413,7 @@ function App({ onRestored }: { onRestored: () => void }): React.JSX.Element {
         )}
         </section>
         {section === 'notes' && <NotesCollection books={books} metadata={metadata} active={!selected} onOpenHighlight={openBook} />}
-        <footer className="library-status"><span><span className="offline-dot" /> Local library</span><span>EPUB</span></footer>
+        <footer className="library-status"><span><span className="offline-dot" /> Local library</span><span>EPUB · Markdown</span></footer>
       </div>
     </main>
     </>
@@ -447,7 +449,7 @@ function BookCard({ path, hidden, onMetadata, onOpen, onRemoved, status, onStatu
       try {
         const custom = await window.library.getCover(path).catch(() => null)
         if (custom && !cancelled && !manualCover.current) setCover(custom)
-        const data = await window.library.read(path)
+        const data = await readBookSource(path)
         if (cancelled) return
         book = ePub(data.buffer as ArrayBuffer)
         await book.ready
@@ -507,7 +509,7 @@ function BookCard({ path, hidden, onMetadata, onOpen, onRemoved, status, onStatu
       title="Book actions" onClick={() => void showMenu()}><span aria-hidden="true">⋯</span></button>
     <button className="book-open" onClick={onOpen} aria-label={`Open: ${title}`}>
       <span className="book-cover">{cover ? <img src={cover} alt="" /> : <span className="cover-placeholder" aria-hidden="true"><span>✦</span>{title}</span>}</span>
-      <strong title={title}>{title}</strong><span className="book-format">{author || 'EPUB'}</span>
+      <strong title={title}>{title}</strong><span className="book-format">{author || bookFormat(path)}</span>
     </button>
     {progress > 0 && <progress className="book-progress" value={progress} max={100} aria-label="Reading progress" title={`${progress}% read`} />}
     <span className={`book-reading-label status-${status.reading}`}>{readingStatuses[status.reading]}</span>
@@ -726,7 +728,7 @@ function Reader({ path, onBack, initialHighlight, backLabel = 'Library' }: {
     }
     async function open(): Promise<void> {
       try {
-        const data = await window.library.read(path)
+        const data = await readBookSource(path)
         if (cancelled || !element.current) return
         book = ePub(data.buffer as ArrayBuffer)
         await book.ready
@@ -790,7 +792,7 @@ function Reader({ path, onBack, initialHighlight, backLabel = 'Library' }: {
         try { position = localStorage.getItem(`position:${path}`) } catch { /* відкрити початок */ }
         try { await view.display(position || undefined) }
         catch { await view.display() }
-        if (!cancelled && initialHighlight) await navigateSearch(initialHighlight, 'Could not open this highlight. The saved passage may no longer match this EPUB.')
+        if (!cancelled && initialHighlight) await navigateSearch(initialHighlight, 'Could not open this highlight. The saved passage may no longer match this book.')
         if (!cancelled) setLoading(false)
         if (cancelled) return
         indexBook = ePub(data.buffer as ArrayBuffer)
@@ -804,7 +806,7 @@ function Reader({ path, onBack, initialHighlight, backLabel = 'Library' }: {
         } catch { /* Книга залишається доступною без підрахунку прогресу. */ }
       } catch {
         if (!cancelled) {
-          setError('Could not open this book. Check that the file exists and is a valid EPUB.')
+          setError('Could not open this book. Check that the file exists and is a valid EPUB or non-empty UTF-8 Markdown document.')
           setLoading(false)
         }
       } finally {
@@ -1099,7 +1101,7 @@ function LinkWindow({ path, target }: { path: string, target: string }): React.J
     let finished = false
     async function open(): Promise<void> {
       try {
-        const data = await window.library.read(path)
+        const data = await readBookSource(path)
         if (cancelled || !element.current) return
         book = ePub(data.buffer as ArrayBuffer)
         await book.ready

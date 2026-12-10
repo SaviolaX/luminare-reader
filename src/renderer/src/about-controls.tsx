@@ -21,7 +21,7 @@ export function AboutControls() {
   return <section className="backup-controls" aria-label="About Luminare Reader">
     <h3>About</h3>
     <p>Luminare Reader · {version ? `Version ${version}` : 'Loading version…'}</p>
-    <p className="muted">A local EPUB reader. The data folder contains your library records and settings; EPUB files stay in their original folders.</p>
+    <p className="muted">A local EPUB and Markdown reader. The data folder contains your library records and settings; book files stay in their original folders.</p>
     <button className="back" disabled={busy} onClick={() => void openDataFolder()}>Open data folder</button>
     {error && <p className="error" role="alert">{error}</p>}
   </section>

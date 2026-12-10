@@ -252,7 +252,8 @@ async function main() {
     await window.waitForFunction(() => !document.querySelector('.library-settings').open &&
       document.activeElement === document.querySelector('.library-settings summary'))
     await window.locator('.library-settings summary').click()
-    await window.getByRole('heading', { name: 'Your Library', exact: true }).click()
+    // The growing settings panel can overlap the library heading.
+    await window.locator('.library-header').click({ position: { x: 10, y: 5 } })
     await window.waitForFunction(() => !document.querySelector('.library-settings').open)
     await window.locator('.library-settings summary').click()
     await window.getByRole('button', { name: 'Close settings', exact: true }).click()

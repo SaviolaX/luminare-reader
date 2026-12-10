@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import ePub, { type Book } from 'epubjs'
+import { readBookSource } from './book-source'
 import { Icon, usePanelDismiss } from './panel'
 
 type Section = ReturnType<Book['section']>
@@ -70,7 +71,7 @@ export function BookSearch({ path, onClose, onNavigate, trigger }: {
     setStatus('Searching…')
     let book: ReturnType<typeof ePub> | undefined
     try {
-      const data = await window.library.read(path)
+      const data = await readBookSource(path)
       if (!current()) return
       book = ePub(data.buffer as ArrayBuffer)
       await book.ready

@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import ePub, { type NavItem } from 'epubjs'
+import { readBookSource } from './book-source'
+import { bookFilename } from '../../shared/book-format'
 import { loadMetadataOverride } from './book-details'
 import { exportMarkdown } from './export-markdown'
 
 type Entry = { key: string, kind: 'note' | 'highlight', path: string, target: string, text: string }
 type Details = { title: string, chapters: Record<string, string> }
-const fallbackTitle = (path: string) => path.split(/[\\/]/).pop()?.replace(/\.epub$/i, '') || path
+const fallbackTitle = bookFilename
 const normalize = (text: string) => text.normalize('NFKC').toLocaleLowerCase().trim()
 
 function readEntries(): Entry[] {
@@ -62,7 +64,7 @@ export function NotesCollection({ books, metadata, active, onOpenHighlight }: {
         if (cancelled) break
         let book: ReturnType<typeof ePub> | undefined
         try {
-          const data = await window.library.read(path)
+          const data = await readBookSource(path)
           if (cancelled) break
           book = ePub(data.buffer as ArrayBuffer)
           await book.ready

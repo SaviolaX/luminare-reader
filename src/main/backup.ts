@@ -2,6 +2,7 @@ import { BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electro
 import { extname, join } from 'node:path'
 import { link, mkdir, readFile, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
+import { supportedBook } from '../shared/book-format'
 
 const maxBytes = 128 * 1024 * 1024
 type Backup = {
@@ -25,7 +26,7 @@ function validate(value: unknown): asserts value is Backup {
   if (data.format !== 'luminare-backup' || data.version !== 1 || typeof data.createdAt !== 'string' ||
     !Array.isArray(data.books) || data.books.length > 100000 ||
     !data.books.every(path => typeof path === 'string' && path.length > 0 && path.length <= 32767 &&
-      !path.includes('\0') && extname(path).toLowerCase() === '.epub') ||
+      !path.includes('\0') && supportedBook(path)) ||
     new Set(data.books).size !== data.books.length ||
     !Array.isArray(data.storage) || data.storage.length > 100000 ||
     !data.storage.every(entry => Array.isArray(entry) && entry.length === 2 &&
@@ -112,7 +113,7 @@ export function registerBackup(userData: string, mainWindow: () => BrowserWindow
       validate(data)
       const confirmation = await dialog.showMessageBox(window, {
         type: 'question', message: 'Add data from this backup?',
-        detail: `${data.books.length} books, ${data.storage.length} saved records.\n\nMissing books, notes, highlights, covers and settings will be added. Existing records take priority and will not be replaced. EPUB files are not included; their original paths must still be available. The library will reload.`,
+        detail: `${data.books.length} books, ${data.storage.length} saved records.\n\nMissing books, notes, highlights, covers and settings will be added. Existing records take priority and will not be replaced. Book files are not included; their original paths must still be available. The library will reload.`,
         buttons: ['Cancel', 'Restore'], defaultId: 0, cancelId: 0
       })
       if (confirmation.response !== 1) return false
