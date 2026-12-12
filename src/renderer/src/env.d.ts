@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 interface Window {
   library: {
     appVersion(): Promise<string>

@@ -22,6 +22,7 @@ const markdownSchema = {
 // Adapt Markdown to the existing reading engine in memory. Never write a
 // converted file beside the source, and keep all saved records keyed by its path.
 export async function readBookSource(path: string, loadImages = true): Promise<Uint8Array> {
+  if (bookFormat(path) === 'PDF') throw new Error('PDF requires the PDF reader')
   const bytes = await window.library.read(path)
   if (bookFormat(path) === 'EPUB') return bytes
   if (bookFormat(path) === 'FB2') return fb2Source(bytes, path)

@@ -158,7 +158,8 @@ app.whenReady().then(async () => {
     const result = await dialog.showOpenDialog({
       title: 'Import books',
       properties: ['openFile', 'multiSelections'],
-      filters: [{ name: 'Books', extensions: ['epub', 'md', 'markdown', 'fb2', 'zip'] },
+      filters: [{ name: 'Books', extensions: ['epub', 'md', 'markdown', 'fb2', 'zip', 'pdf'] },
+        { name: 'PDF', extensions: ['pdf'] },
         { name: 'EPUB', extensions: ['epub'] }, { name: 'Markdown', extensions: ['md', 'markdown'] },
         { name: 'FictionBook (.fb2, .fb2.zip)', extensions: ['fb2', 'zip'] }]
     })
@@ -201,6 +202,9 @@ app.whenReady().then(async () => {
   })
   ipcMain.handle('books:read', async (_event, path: unknown) => {
     validateBook(path)
+    if (bookFormat(path) === 'PDF' && (await stat(path)).size > 256 * 1024 * 1024) {
+      throw new Error('PDF file exceeds 256 MB')
+    }
     if (bookFormat(path) === 'FB2' && (await stat(path)).size > 64 * 1024 * 1024) {
       throw new Error('FB2 file exceeds 64 MB')
     }

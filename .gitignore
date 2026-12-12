@@ -7,3 +7,4 @@ test-books/
 .env.*
 !.env.example
 *.log
+src/renderer/public/pdf-assets/

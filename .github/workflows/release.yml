@@ -57,7 +57,9 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - run: npm run test:markdown
       - run: npm run test:fb2
+      - run: npm run test:pdf
       - run: npm run test:package
+      - run: npm run test:pdf:package
       - uses: actions/upload-artifact@v4
         with:
           name: Luminare-Reader-Windows-x64
@@ -70,4 +72,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag }}
           COMMIT: ${{ github.sha }}
-        run: gh release create "$TAG" release/*.exe release/*.blockmap release/latest.yml --target "$COMMIT" --title "Luminare Reader $TAG" --generate-notes
+        run: |
+          NOTES="docs/releases/$TAG.md"
+          if [[ -f "$NOTES" ]]; then
+            gh release create "$TAG" release/*.exe release/*.blockmap release/latest.yml --target "$COMMIT" --title "Luminare Reader $TAG" --notes-file "$NOTES" --generate-notes
+          else
+            gh release create "$TAG" release/*.exe release/*.blockmap release/latest.yml --target "$COMMIT" --title "Luminare Reader $TAG" --generate-notes
+          fi

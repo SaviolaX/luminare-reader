@@ -13,6 +13,8 @@ import { loadBookStatus, saveBookStatus, readingStatuses, type BookStatus } from
 import ePub, { type Book, type NavItem, type Rendition, type Location, type Contents as EpubContents } from 'epubjs'
 import './style.css'
 import { readBookSource } from './book-source'
+import { PdfReader } from './pdf-reader'
+import { pdfMetadata } from './pdf-source'
 import { bookFilename, bookFormat } from '../../shared/book-format'
 
 function filename(path: string): string {
@@ -329,8 +331,11 @@ function App({ onRestored }: { onRestored: () => void }): React.JSX.Element {
 
   return (
     <>
-    {selected && <Reader key={selected} path={selected} initialHighlight={initialHighlight}
-      backLabel={section === 'notes' ? 'Notes & Highlights' : 'Library'} onBack={() => setSelected(null)} />}
+    {selected && (bookFormat(selected) === 'PDF'
+      ? <PdfReader key={selected} path={selected} initialHighlight={initialHighlight}
+        backLabel={section === 'notes' ? 'Notes & Highlights' : 'Library'} onBack={() => setSelected(null)} />
+      : <Reader key={selected} path={selected} initialHighlight={initialHighlight}
+        backLabel={section === 'notes' ? 'Notes & Highlights' : 'Library'} onBack={() => setSelected(null)} />)}
     <main className="app library-shell" hidden={!!selected}>
       <aside className="library-sidebar">
         <div className="brand"><span className="brand-mark">✦</span><span>LUMINARE<small>READER</small></span></div>
@@ -457,6 +462,15 @@ function BookCard({ path, hidden, onMetadata, onOpen, onRemoved, status, onStatu
       try {
         const custom = await window.library.getCover(path).catch(() => null)
         if (custom && !cancelled && !manualCover.current) setCover(custom)
+        if (bookFormat(path) === 'PDF') {
+          const metadata = await pdfMetadata(path)
+          if (!cancelled) {
+            setTitle(metadata.title || filename(path))
+            setAuthor(metadata.author)
+            setMetadataReady(true)
+          }
+          return
+        }
         const data = await readBookSource(path, false)
         if (cancelled) return
         book = ePub(data.buffer as ArrayBuffer)

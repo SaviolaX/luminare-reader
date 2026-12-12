@@ -2,9 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import ePub, { type NavItem } from 'epubjs'
 import { readBookSource } from './book-source'
-import { bookFilename } from '../../shared/book-format'
+import { bookFilename, bookFormat } from '../../shared/book-format'
 import { loadMetadataOverride } from './book-details'
 import { exportMarkdown } from './export-markdown'
+import { parsePdfHighlight } from './pdf-highlights'
 
 type Entry = { key: string, kind: 'note' | 'highlight', path: string, target: string, text: string }
 type Details = { title: string, chapters: Record<string, string> }
@@ -62,6 +63,7 @@ export function NotesCollection({ books, metadata, active, onOpenHighlight }: {
     async function load(): Promise<void> {
       for (const path of JSON.parse(pathsKey) as string[]) {
         if (cancelled) break
+        if (bookFormat(path) === 'PDF') continue
         let book: ReturnType<typeof ePub> | undefined
         try {
           const data = await readBookSource(path, false)
@@ -87,7 +89,14 @@ export function NotesCollection({ books, metadata, active, onOpenHighlight }: {
     return () => { cancelled = true }
   }, [pathsKey])
   const titleFor = (path: string) => loadMetadataOverride(path)?.title || metadata[path]?.title || details[path]?.title || fallbackTitle(path)
-  const chapterFor = (entry: Entry) => details[entry.path]?.chapters[entry.target] || entry.target
+  const chapterFor = (entry: Entry) => {
+    if (bookFormat(entry.path) === 'PDF') {
+      if (/^pdf:page:\d+$/.test(entry.target)) return `Page ${entry.target.split(':').at(-1)}`
+      const anchor = parsePdfHighlight(entry.target)
+      if (anchor) return `Page ${anchor[0].page}`
+    }
+    return details[entry.path]?.chapters[entry.target] || entry.target
+  }
   const words = normalize(query).split(/\s+/).filter(Boolean)
   const visible = entries.filter(entry => (!bookFilter || entry.path === bookFilter) &&
     (kind === 'all' || entry.kind === kind) &&
@@ -137,7 +146,7 @@ export function NotesCollection({ books, metadata, active, onOpenHighlight }: {
     <div className="journal-entries">{visible.map(entry => <article className="journal-entry" key={entry.key}>
       <header><div><p className="eyebrow">{entry.kind === 'note' ? 'NOTE' : 'HIGHLIGHT'}</p>
         <h2 title={entry.path}>{titleFor(entry.path)}</h2>
-        {entry.kind === 'note' && <p className="journal-chapter">{chapterFor(entry)}</p>}</div>
+         {(entry.kind === 'note' || bookFormat(entry.path) === 'PDF') && <p className="journal-chapter">{chapterFor(entry)}</p>}</div>
         {entry.kind === 'note' && books.includes(entry.path) && <button className="back" onClick={() => {
           void window.library.openWindow('note', entry.path, entry.target, chapterFor(entry)).catch(() => setError('Could not open this note.'))
         }}>Edit note</button>}
