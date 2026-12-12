@@ -8,3 +8,4 @@ test-books/
 !.env.example
 *.log
 src/renderer/public/pdf-assets/
+дизайн_екземпл
