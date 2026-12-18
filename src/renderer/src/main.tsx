@@ -114,6 +114,9 @@ function styleShell(settings: ReadingSettings): void {
   const { paper, ink } = palette(settings)
   root.style.setProperty('--app', paper)
   root.style.setProperty('--ink', ink)
+  if (!new URLSearchParams(window.location.search).has('kind')) {
+    void window.library.windowTheme(paper, ink).catch(error => console.error('Could not update the title bar theme', error))
+  }
 }
 styleShell(loadSettings())
 window.addEventListener('storage', event => { if (event.key === 'reading-settings') styleShell(loadSettings()) })
@@ -307,6 +310,8 @@ function App({ onRestored }: { onRestored: () => void }): React.JSX.Element {
     if (sort === 'recent' || sort === 'progress') return readingData.get(b)![sort] - readingData.get(a)![sort]
     return 0
   })
+  const continuingBooks = books.filter(path => statusFor(path).reading === 'reading')
+    .sort((a, b) => readingData.get(b)!.recent - readingData.get(a)!.recent).slice(0, 2)
 
   function openBook(path: string, highlight?: string): void {
     if (section === 'books') libraryScrollTop.current = libraryContent.current?.scrollTop || 0
@@ -340,9 +345,16 @@ function App({ onRestored }: { onRestored: () => void }): React.JSX.Element {
       <aside className="library-sidebar">
         <div className="brand"><span className="brand-mark">✦</span><span>LUMINARE<small>READER</small></span></div>
         <p className="nav-label">LIBRARY</p>
-        <button className={`library-nav${section === 'books' ? ' nav-selected' : ''}`} aria-label="All Books"
-          aria-current={section === 'books' ? 'page' : undefined} onClick={() => setSection('books')}>
+        <button className={`library-nav${section === 'books' && statusFilter === 'all' && !favoritesOnly ? ' nav-selected' : ''}`} aria-label="All Books"
+          onClick={() => { setSection('books'); setStatusFilter('all'); setFavoritesOnly(false); setQuery('') }}>
           <Icon name="contents" /><span className="nav-text">All Books</span><span className="nav-count">{books.length}</span></button>
+        <button className={`library-nav${section === 'books' && statusFilter === 'reading' && !favoritesOnly ? ' nav-selected' : ''}`}
+          aria-label="Reading" onClick={() => { setSection('books'); setStatusFilter('reading'); setFavoritesOnly(false); setQuery('') }}>
+          <span aria-hidden="true">▤</span><span className="nav-text">Reading</span></button>
+        <button className={`library-nav${section === 'books' && favoritesOnly ? ' nav-selected' : ''}`}
+          aria-label="Favorites" onClick={() => { setSection('books'); setStatusFilter('all'); setFavoritesOnly(true); setQuery('') }}>
+          <span aria-hidden="true">☆</span><span className="nav-text">Favorites</span></button>
+        <div className="library-nav-divider" />
         <button className={`library-nav${section === 'notes' ? ' nav-selected' : ''}`} aria-label="Notes and highlights"
           aria-current={section === 'notes' ? 'page' : undefined} onClick={() => {
             if (section === 'books') libraryScrollTop.current = libraryContent.current?.scrollTop || 0
@@ -351,14 +363,10 @@ function App({ onRestored }: { onRestored: () => void }): React.JSX.Element {
         {!selected && <LibrarySettings onRestored={onRestored} />}
       </aside>
       <div className="library-main">
-        <header className="library-header"><span>Your personal library</span><span>EPUB · MARKDOWN · FB2</span></header>
-        <section className="content" ref={libraryContent} hidden={section !== 'books'}>
-          <div className="section-heading">
-            <div><p className="eyebrow">YOUR READING SPACE</p><h1>Your Library</h1>
-              <p className="subtitle">{books.length} {books.length === 1 ? 'book' : 'books'} in your library</p></div>
-            <button className="primary" onClick={() => void addBooks()}>＋ Import Books</button>
-          </div>
-          {books.length > 0 && <div className="library-toolbar library-controls"><div className="library-search">
+        <section className="content library-content" ref={libraryContent} hidden={section !== 'books'}>
+            <header className="library-actions">
+            <h1>Library</h1>
+            <div className="library-search">
             <label className="sr-only" htmlFor="library-search">Search your library</label>
             <input id="library-search" type="search" placeholder="Search by title or author…" value={query}
               onChange={event => setQuery(event.target.value)} onKeyDown={event => {
@@ -369,7 +377,22 @@ function App({ onRestored }: { onRestored: () => void }): React.JSX.Element {
               document.getElementById('library-search')?.focus()
             }}><Icon name="close" /></button>}
           </div>
-            <label className="library-sort">Sort by
+            <button className="primary" onClick={() => void addBooks()}>＋ Import books</button>
+            </header>
+          {continuingBooks.length > 0 && <section className="continue-reading" aria-labelledby="continue-heading">
+            <h2 id="continue-heading">Continue reading</h2>
+            <div className="continue-grid">{continuingBooks.map(path =>
+              <BookCard key={path} path={path} hidden={false} onMetadata={reportMetadata}
+                cachedMetadata={metadata[path]} progress={readingData.get(path)!.progress}
+                status={statusFor(path)} onStatusChange={next => updateStatus(path, next)}
+                onOpen={() => openBook(path)} onRemoved={() => setBooks(current => current.filter(book => book !== path))} />
+            )}</div>
+          </section>}
+          {books.length > 0 && <div className="library-toolbar library-controls">
+            <div className="collection-title"><h2>{words.length ? 'Search results' : 'All books'}</h2>
+              <span role="status">{words.length || statusFilter !== 'all' || favoritesOnly ? `${visibleCount} of ${books.length} books` : `${books.length} ${books.length === 1 ? 'book' : 'books'}`}{pendingMetadata ? ' · Loading…' : ''}</span>
+            </div>
+            <label className="library-sort library-sort-order">Sort by
               <select aria-label="Sort books" value={sort} onChange={event => {
                 const next = event.target.value as LibrarySort
                 setSort(next)
@@ -379,16 +402,17 @@ function App({ onRestored }: { onRestored: () => void }): React.JSX.Element {
                 {Object.entries(librarySorts).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
-            <label className="library-sort">Status
+            <label className="library-sort library-status-filter">Status
               <select aria-label="Filter by reading status" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
                 <option value="all">All statuses</option>
                 {Object.entries(readingStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
             <label className="library-favorites"><input type="checkbox" checked={favoritesOnly}
-              onChange={event => setFavoritesOnly(event.target.checked)} /> Favorites only</label>
+              onChange={event => setFavoritesOnly(event.target.checked)} /><span aria-hidden="true">☆</span> Favorites only</label>
             <div className="library-view-toggle" role="group" aria-label="Library view">
               {(['cards', 'list'] as const).map(value => <button key={value}
+                aria-label={value === 'cards' ? 'Cards' : 'List'} title={value === 'cards' ? 'Cards' : 'List'}
                 aria-pressed={libraryView === value} onClick={() => {
                   setLibraryView(value)
                   try { localStorage.setItem('library-view', value) }
@@ -398,7 +422,6 @@ function App({ onRestored }: { onRestored: () => void }): React.JSX.Element {
                   {value === 'cards' ? <><rect x="2" y="2" width="6" height="6" rx="1" /><rect x="12" y="2" width="6" height="6" rx="1" /><rect x="2" y="12" width="6" height="6" rx="1" /><rect x="12" y="12" width="6" height="6" rx="1" /></>
                     : <><path d="M7 4h11M7 10h11M7 16h11M2 4h2M2 10h2M2 16h2" /></>}
                 </svg>
-                {value === 'cards' ? 'Cards' : 'List'}
               </button>)}
             </div>
           </div>}
@@ -407,12 +430,11 @@ function App({ onRestored }: { onRestored: () => void }): React.JSX.Element {
           <div className="empty">
             <div className="book-icon" aria-hidden="true">▤</div>
             <h2>Your library starts here</h2>
-            <p>Import an EPUB, Markdown or FB2 book to start reading.</p>
+            <p>Import an EPUB, Markdown, FB2 or PDF book to start reading.</p>
             <button className="primary" onClick={() => void addBooks()}>＋ Import Books</button>
           </div>
         ) : (
-          <><div className="shelf-heading"><div><p className="eyebrow">YOUR COLLECTION</p><h2>{words.length ? 'Search results' : 'All Books'}</h2>
-              <span role="status">{words.length || statusFilter !== 'all' || favoritesOnly ? `${visibleCount} of ${books.length} books` : `${books.length} ${books.length === 1 ? 'book' : 'books'}`}{pendingMetadata ? ' · Loading book details…' : ''}</span></div></div>
+          <>
             <div className={`book-grid${libraryView === 'list' ? ' book-list' : ''}`}>{sortedBooks.map((path) =>
                 <BookCard key={path} path={path} hidden={!matches(path)} onMetadata={reportMetadata}
                   cachedMetadata={metadata[path]} progress={readingData.get(path)!.progress}
@@ -426,7 +448,7 @@ function App({ onRestored }: { onRestored: () => void }): React.JSX.Element {
         )}
         </section>
         {section === 'notes' && <NotesCollection books={books} metadata={metadata} active={!selected} onOpenHighlight={openBook} />}
-        <footer className="library-status"><span><span className="offline-dot" /> Local library</span><span>EPUB · Markdown · FB2</span></footer>
+        <footer className="library-status"><span><span className="offline-dot" /> Local library</span><span>EPUB · Markdown · FB2 · PDF</span></footer>
       </div>
     </main>
     </>
@@ -531,10 +553,11 @@ function BookCard({ path, hidden, onMetadata, onOpen, onRemoved, status, onStatu
       title="Book actions" onClick={() => void showMenu()}><span aria-hidden="true">⋯</span></button>
     <button className="book-open" onClick={onOpen} aria-label={`Open: ${title}`}>
       <span className="book-cover">{cover ? <img src={cover} alt="" /> : <span className="cover-placeholder" aria-hidden="true"><span>✦</span>{title}</span>}</span>
-      <strong title={title}>{title}</strong><span className="book-format">{author || bookFormat(path)}</span>
+      <strong title={title}>{title}</strong><span className="book-format">{author || 'Unknown author'}</span>
     </button>
-    {progress > 0 && <progress className="book-progress" value={progress} max={100} aria-label="Reading progress" title={`${progress}% read`} />}
-    <span className={`book-reading-label status-${status.reading}`}>{readingStatuses[status.reading]}</span>
+    <span className="book-file-format">{bookFormat(path)}</span>
+    <span className={`book-reading-label status-${status.reading}`}>{readingStatuses[status.reading]}<span>{Math.round(progress)}%</span></span>
+    <progress className="book-progress" value={progress} max={100} aria-label="Reading progress" title={`${Math.round(progress)}% read`} />
     {error && <p className="error" role="alert">{error}</p>}
     {detailsOpen && <BookDetails path={path} metadata={{ title, author }}
       original={{ title: originalTitle, author: originalAuthor }} cover={cover} status={status} progress={progress}
@@ -1203,7 +1226,13 @@ function LinkWindow({ path, target }: { path: string, target: string }): React.J
 
 function LibraryApp() {
   const [version, setVersion] = useState(0)
-  return <><App key={version} onRestored={() => {
+  const [menuError, setMenuError] = useState('')
+  return <><header className="window-titlebar">
+    <span className="window-brand"><span aria-hidden="true">✦</span> Luminare Reader</span>
+    <button type="button" aria-label="Application menu" aria-haspopup="menu" title="Application menu"
+      onClick={() => { setMenuError(''); void window.library.windowMenu().catch(() => setMenuError('Could not open the application menu.')) }}>⋯</button>
+    {menuError && <span role="alert">{menuError}</span>}
+  </header><App key={version} onRestored={() => {
     styleShell(loadSettings())
     setVersion(value => value + 1)
   }} /><UpdateProgress /></>
@@ -1211,6 +1240,7 @@ function LibraryApp() {
 
 const params = new URLSearchParams(window.location.search)
 const kind = params.get('kind')
+if (!kind) document.body.classList.add('custom-window')
 const path = params.get('path') || ''
 const target = params.get('target') || ''
 const component = kind === 'note' ? <NoteWindow path={path} target={target} title={params.get('title') || ''} />

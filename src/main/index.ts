@@ -74,6 +74,11 @@ function createWindow(options?: { kind: 'note' | 'link' | 'highlights', path: st
   const window = new BrowserWindow({
     ...geometry,
     show: false,
+    ...(!options ? {
+      titleBarStyle: 'hidden' as const,
+      // Leave the title bar's bottom pixel visible below the native caption buttons.
+      titleBarOverlay: { color: '#f6f4ef', symbolColor: '#332e28', height: 37 }
+    } : {}),
     title: options?.kind === 'highlights' ? 'Book Highlights' : options?.kind === 'note' ? 'Chapter Note' : options ? 'Book Link' : 'Luminare Reader',
     backgroundColor: '#f6f4ef',
     webPreferences: {
@@ -83,7 +88,10 @@ function createWindow(options?: { kind: 'note' | 'link' | 'highlights', path: st
       sandbox: true
     }
   })
-  if (!options) mainWindow = window
+  if (!options) {
+    mainWindow = window
+    window.setMenuBarVisibility(false)
+  }
   trackWindowState(window, kind, maximized)
   window.once('ready-to-show', () => {
     if (maximized) window.maximize()
@@ -113,6 +121,20 @@ app.whenReady().then(async () => {
     return
   }
   ipcMain.handle('books:list', () => books)
+  ipcMain.handle('window:theme', (event, color: unknown, symbolColor: unknown) => {
+    if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== event.sender.mainFrame ||
+      typeof color !== 'string' || typeof symbolColor !== 'string' ||
+      !/^#[0-9a-f]{6}$/i.test(color) || !/^#[0-9a-f]{6}$/i.test(symbolColor)) {
+      throw new Error('Invalid window theme request')
+    }
+    mainWindow.setTitleBarOverlay({ color, symbolColor, height: 37 })
+  })
+  ipcMain.handle('window:menu', event => {
+    if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== event.sender.mainFrame) {
+      throw new Error('Invalid window menu request')
+    }
+    Menu.getApplicationMenu()?.popup({ window: mainWindow, x: 150, y: 38 })
+  })
   ipcMain.handle('app:version', event => {
     if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== event.sender.mainFrame) {
       throw new Error('Invalid application information request')

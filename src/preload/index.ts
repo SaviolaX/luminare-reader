@@ -2,6 +2,8 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { UpdateState } from '../shared/update-state'
 
 contextBridge.exposeInMainWorld('library', {
+  windowTheme: (color: string, symbolColor: string): Promise<void> => ipcRenderer.invoke('window:theme', color, symbolColor),
+  windowMenu: (): Promise<void> => ipcRenderer.invoke('window:menu'),
   appVersion: (): Promise<string> => ipcRenderer.invoke('app:version'),
   openDataFolder: (): Promise<void> => ipcRenderer.invoke('app:open-data-folder'),
   checkUpdates: (): Promise<string> => ipcRenderer.invoke('updates:check'),

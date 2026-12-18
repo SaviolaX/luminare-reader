@@ -1,6 +1,8 @@
 /// <reference types="vite/client" />
 interface Window {
   library: {
+    windowTheme(color: string, symbolColor: string): Promise<void>
+    windowMenu(): Promise<void>
     appVersion(): Promise<string>
     openDataFolder(): Promise<void>
     checkUpdates(): Promise<string>

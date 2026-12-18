@@ -56,7 +56,8 @@ async function main() {
     await window.locator('.book-card').first().locator('img[src^="data:image/png;base64,"]').waitFor()
     await window.reload()
     await window.locator('.book-card').first().locator('img[src^="data:image/png;base64,"]').waitFor()
-    await window.waitForFunction(() => !document.querySelector('.shelf-heading [role=status]')?.textContent.includes('Loading'))
+    await window.waitForFunction(() => document.querySelector('.collection-title [role=status]') &&
+      !document.querySelector('.collection-title [role=status]').textContent.includes('Loading'))
     const librarySearch = window.getByRole('searchbox', { name: 'Search your library' })
     const targetCard = window.locator('.book-card').last()
     const searchTitle = (await targetCard.locator('strong').innerText()).trim()
@@ -96,7 +97,7 @@ async function main() {
     if (await window.locator('.book-card:visible').count() !== 1) throw new Error('Сортування порушило фільтрацію')
     await window.reload()
     await window.waitForFunction(() => document.querySelectorAll('.book-card').length > 0 &&
-      !document.querySelector('.shelf-heading [role=status]')?.textContent.includes('Loading'))
+      !document.querySelector('.collection-title [role=status]')?.textContent.includes('Loading'))
     if (await sortBooks.inputValue() !== 'progress') throw new Error('Сортування не збереглося після перезавантаження')
     if ((await window.locator('.book-card strong').first().textContent()).trim() !== searchTitle) throw new Error('Порядок не відновився після перезавантаження')
     await window.evaluate(paths => paths.forEach(path => localStorage.removeItem(`progress:${path}`)), books.map(book => join(folder, book)))
@@ -120,7 +121,7 @@ async function main() {
     if (layout.height > 160 || layout.coverWidth > 70 || layout.titleLeft < layout.coverRight) throw new Error('Неправильне розташування елементів списку')
     const statusFilter = window.getByRole('combobox', { name: 'Filter by reading status' })
     const favoritesOnly = window.getByRole('checkbox', { name: 'Favorites only' })
-    const statusCard = window.locator('.book-card').filter({ has: window.getByRole('button', { name: `Open: ${searchTitle}`, exact: true }) })
+    const statusCard = window.locator('.book-grid .book-card').filter({ has: window.getByRole('button', { name: `Open: ${searchTitle}`, exact: true }) })
     async function statusAction(label) {
       await app.evaluate(({ Menu }, label) => {
         const original = Menu.prototype.popup
@@ -138,12 +139,13 @@ async function main() {
     const favoriteBadge = statusCard.getByRole('img', { name: 'Favorite', exact: true })
     if (await statusCard.getAttribute('data-reading-status') !== 'unread' || await favoriteBadge.count()) throw new Error('Неправильний статус старої книги')
     await statusAction('Reading')
+    await window.locator('.continue-grid .book-card').waitFor()
     await statusAction('Add to favorites')
     await statusFilter.selectOption('reading')
     await favoritesOnly.check()
     await librarySearch.fill(searchAuthor.toUpperCase())
     await sortBooks.selectOption('title')
-    if (await window.locator('.book-card:visible').count() !== 1 || !await statusCard.isVisible()) throw new Error('Статус, обране, пошук і сортування несумісні')
+    if (await window.locator('.book-grid .book-card:visible').count() !== 1 || !await statusCard.isVisible()) throw new Error('Статус, обране, пошук і сортування несумісні')
     await statusCard.locator('.book-open').click()
     await window.getByText('Opening your book…').waitFor({ state: 'hidden', timeout: 30000 })
     await window.getByRole('button', { name: 'Library', exact: false }).click()
@@ -178,11 +180,12 @@ async function main() {
       right: element.getBoundingClientRect().right,
       parentRight: element.parentElement.getBoundingClientRect().right,
       bottom: element.getBoundingClientRect().bottom,
-      searchBottom: document.querySelector('.library-controls .library-search').getBoundingClientRect().bottom
+      statusBottom: document.querySelector('.library-status-filter select').getBoundingClientRect().bottom
     }))
     if (!togglePosition.inToolbar || Math.abs(togglePosition.right - togglePosition.parentRight) > 2 ||
-      Math.abs(togglePosition.bottom - togglePosition.searchBottom) > 2) throw new Error('Перемикач має бути справа на рівні пошуку')
-    await window.waitForFunction(() => !document.querySelector('.shelf-heading [role=status]')?.textContent.includes('Loading'))
+      Math.abs(togglePosition.bottom - togglePosition.statusBottom) > 2) throw new Error('Перемикач має бути справа на рівні фільтрів')
+    await window.waitForFunction(() => document.querySelector('.collection-title [role=status]') &&
+      !document.querySelector('.collection-title [role=status]').textContent.includes('Loading'))
     const originalFirstTitle = await window.locator('.book-card strong').first().textContent()
     const originalFirstAuthor = await window.locator('.book-card .book-format').first().textContent()
     const epubHash = async () => createHash('sha256').update(await readFile(join(folder, books[0]))).digest('hex')
@@ -218,7 +221,7 @@ async function main() {
     await details.getByRole('button', { name: 'Restore original' }).click()
     await window.reload()
     await window.waitForFunction(() => document.querySelectorAll('.book-card').length > 0 &&
-      !document.querySelector('.shelf-heading [role=status]')?.textContent.includes('Loading'))
+      !document.querySelector('.collection-title [role=status]')?.textContent.includes('Loading'))
     if (await window.locator('.book-card strong').first().textContent() !== originalFirstTitle ||
       await window.locator('.book-card .book-format').first().textContent() !== originalFirstAuthor) throw new Error('Не відновлено оригінальні метадані')
     if (await epubHash() !== beforeEditHash) throw new Error('Редагування змінило EPUB')
@@ -252,8 +255,10 @@ async function main() {
     await window.waitForFunction(() => !document.querySelector('.library-settings').open &&
       document.activeElement === document.querySelector('.library-settings summary'))
     await window.locator('.library-settings summary').click()
-    // The growing settings panel can overlap the library heading.
-    await window.locator('.library-header').click({ position: { x: 10, y: 5 } })
+    // Click the footer's far edge, outside the settings panel.
+    const footer = window.locator('.library-status')
+    const footerBounds = await footer.boundingBox()
+    await footer.click({ position: { x: footerBounds.width - 10, y: 5 } })
     await window.waitForFunction(() => !document.querySelector('.library-settings').open)
     await window.locator('.library-settings summary').click()
     await window.getByRole('button', { name: 'Close settings', exact: true }).click()

@@ -21,6 +21,26 @@ async function main() {
     const bookPath = resolve('test-books', file)
     await writeFile(join(temp, 'books.json'), JSON.stringify([bookPath]))
     let { page, handle } = await launch()
+    await page.locator('.window-titlebar').waitFor()
+    assert.equal(await handle.evaluate(win => win.isMenuBarVisible()), false)
+    assert.ok(await page.locator('.library-shell').evaluate(el =>
+      el.getBoundingClientRect().bottom <= innerHeight + 1), 'Панель вікна витісняє бібліотеку за межі екрана')
+    assert.equal(await page.evaluate(async () => {
+      try { await window.library.windowTheme('invalid', '#ffffff'); return false }
+      catch { return true }
+    }), true, 'IPC приймає некоректний колір')
+    await app.evaluate(({ Menu }) => {
+      const menu = Menu.getApplicationMenu()
+      if (!menu) throw new Error('Відсутнє меню застосунку')
+      const popup = menu.popup
+      globalThis.titlebarMenuOpened = false
+      menu.popup = function (options) {
+        globalThis.titlebarMenuOpened = !!options.window
+        menu.popup = popup
+      }
+    })
+    await page.getByRole('button', { name: 'Application menu', exact: true }).click()
+    assert.equal(await app.evaluate(() => globalThis.titlebarMenuOpened), true, 'Кнопка не відкриває меню')
     const area = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().workArea)
     const mainBounds = { x: area.x + 12, y: area.y + 12, width: Math.min(900, area.width - 24), height: Math.min(650, area.height - 24) }
     await handle.evaluate((win, bounds) => win.setBounds(bounds), mainBounds)
