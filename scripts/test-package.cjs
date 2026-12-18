@@ -15,7 +15,7 @@ async function main() {
     const page = await app.firstWindow()
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
-    await page.getByRole('heading', { name: 'Your Library', exact: true }).waitFor()
+    await page.getByRole('heading', { name: 'Library', exact: true }).waitFor()
     assert.deepEqual(await page.evaluate(() => window.library.list()), [])
     assert.equal(await page.evaluate(() => typeof window.require), 'undefined')
     await page.locator('.library-settings summary').click()
